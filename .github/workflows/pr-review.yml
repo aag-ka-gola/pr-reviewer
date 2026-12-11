@@ -1,0 +1,60 @@
+name: Auto PR review
+
+on:
+  schedule:
+    # 09:00 IST (03:30 UTC), Monday–Friday
+    - cron: "30 3 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "dry-run (draft to Slack) or post (comment on GitHub as you)"
+        required: true
+        default: dry-run
+        type: choice
+        options: [dry-run, post]
+
+concurrency:
+  group: auto-pr-review
+  cancel-in-progress: false
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # Remembers which PR commits were already reviewed, so you don't get duplicates
+      - name: Restore review state
+        uses: actions/cache/restore@v4
+        with:
+          path: .review-state.json
+          key: review-state-${{ github.run_id }}
+          restore-keys: review-state-
+
+      - name: Review PRs
+        env:
+          GH_REVIEW_TOKEN: ${{ secrets.GH_REVIEW_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          REVIEW_MODE: ${{ inputs.mode || vars.REVIEW_MODE || 'dry-run' }}
+        run: node review-prs.mjs
+
+      - name: Save review state
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .review-state.json
+          key: review-state-${{ github.run_id }}
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: review-report
+          path: review-report.md
+          if-no-files-found: ignore

@@ -1,0 +1,43 @@
+{
+  "githubUser": "",
+  "mode": "dry-run",
+  "model": "claude-sonnet-5-5",
+
+  "repos": [],
+  "excludeRepos": [],
+  "includeTeamRequests": false,
+  "skipDraftPrs": true,
+  "maxPrsPerRun": 10,
+
+  "minSeverity": "minor",
+  "maxDiffChars": 120000,
+  "ignorePaths": [
+    "**/package-lock.json",
+    "**/yarn.lock",
+    "**/pnpm-lock.yaml",
+    "**/*.snap",
+    "**/*.min.js",
+    "**/dist/**",
+    "**/build/**",
+    "**/*.svg",
+    "**/generated/**"
+  ],
+
+  "reviewGuidelines": [
+    "This is a fintech codebase handling cross-border payments, forex conversion and payouts: correctness of money handling matters most.",
+    "Money amounts must never use floating point; check currency codes, rounding and decimal precision.",
+    "Payment, payout and webhook handlers must be idempotent and safe to retry.",
+    "Check authorization on every endpoint: a user must only reach their own accounts, invoices and transactions.",
+    "Flag secrets, tokens, PII or bank details that are logged, hard-coded or returned to the client.",
+    "Flag missing input validation, unhandled promise rejections and swallowed errors.",
+    "Status enum changes (payment, KYC, payout) must be handled everywhere the status is read.",
+    "DB migrations must be backward compatible and safe on large tables.",
+    "Frontend: check loading/error states, React hook dependency arrays, and that amounts are formatted with the right currency.",
+    "Point out missing tests for new business logic.",
+    "Skip pure style nits that a linter or formatter would catch."
+  ],
+
+  "footer": "<sub>🤖 Drafted with Claude, posted by me after review.</sub>",
+  "stateFile": ".review-state.json",
+  "reportFile": "review-report.md"
+}
